@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "arthur-pbty.ugreen-nas",
+  "name": "UGREEN NAS",
+  "version": "1.0.0",
+  "homepage": "https://github.com/arthur-pbty/omarchy-ugreen-nas",
+  "author": "Arthur Puechberty",
+  "license": "MIT",
+  "description": "UGREEN NAS (UGOS Pro) in the bar over SSH: storage, RAID, disks, CPU, RAM, network, Docker containers and power actions.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "UGREEN NAS",
+    "description": "Volume usage in the bar; click for RAID, disks, temperatures, network, containers and shares, with actions (web UI, SSH, restart containers, reboot, Wake-on-LAN). Right click refreshes, middle click opens the web UI.",
+    "category": "System",
+    "aliases": ["nas", "ugreen", "ugos", "storage", "raid"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "host": "",
+      "user": "",
+      "port": 22,
+      "refreshIntervalSec": 30,
+      "webUrl": "",
+      "barLabel": "volume",
+      "volumeWarnPercent": 90,
+      "cpuTempWarn": 75,
+      "diskTempWarn": 50,
+      "notifications": "On"
+    },
+    "schema": [
+      { "key": "host", "type": "string", "label": "NAS address", "description": "IP or hostname of the NAS. SSH key authentication must work (ssh-copy-id).", "defaultValue": "" },
+      { "key": "user", "type": "string", "label": "SSH user", "description": "Account on the NAS. Blank uses your ~/.ssh/config or local user name.", "defaultValue": "" },
+      { "key": "port", "type": "integer", "label": "SSH port", "min": 1, "max": 65535, "step": 1, "defaultValue": 22 },
+      { "key": "refreshIntervalSec", "type": "integer", "label": "Refresh interval (seconds)", "description": "While the card is open it refreshes every 5 seconds.", "min": 10, "max": 600, "step": 5, "defaultValue": 30 },
+      { "key": "webUrl", "type": "string", "label": "Web UI address", "description": "Blank uses https://<host>:9443/", "defaultValue": "" },
+      { "key": "barLabel", "type": "enum", "label": "Shown beside the icon", "options": ["volume", "cpu", "network", "none"], "defaultValue": "volume" },
+      { "key": "volumeWarnPercent", "type": "integer", "label": "Volume warning (%)", "min": 50, "max": 99, "step": 1, "defaultValue": 90 },
+      { "key": "cpuTempWarn", "type": "integer", "label": "CPU temperature warning (°C)", "min": 40, "max": 100, "step": 1, "defaultValue": 75 },
+      { "key": "diskTempWarn", "type": "integer", "label": "Disk temperature warning (°C)", "min": 30, "max": 70, "step": 1, "defaultValue": 50 },
+      { "key": "notifications", "type": "enum", "label": "Notifications", "description": "Notify when the NAS goes offline, comes back, or a new alert appears.", "options": ["On", "Off"], "defaultValue": "On" }
+    ]
+  }
+}

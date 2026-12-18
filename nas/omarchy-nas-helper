@@ -1,0 +1,58 @@
+#!/bin/bash
+# omarchy-nas-helper — the only command the UGREEN NAS plugin runs as root.
+#
+# Install it on the NAS, owned by root, and allow it in sudoers (see README):
+#   /usr/local/sbin/omarchy-nas-helper
+#
+# It accepts a fixed set of verbs, validates every argument, and never passes
+# user text to a shell:
+#   smart <disk>                         SMART health and attributes of /dev/<disk>
+#   docker-ps                            list containers
+#   docker start|stop|restart <name>     act on one container
+#   reboot | poweroff                    power the NAS
+set -euo pipefail
+export LC_ALL=C
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+die() { echo "omarchy-nas-helper: $*" >&2; exit 2; }
+
+find_bin() {
+  local b
+  for b in "$@"; do [ -x "$b" ] && { echo "$b"; return 0; }; done
+  return 1
+}
+
+verb=${1:-}
+case "$verb" in
+  smart)
+    [ $# -eq 2 ] || die "usage: smart <disk>"
+    disk=$2
+    [[ $disk =~ ^(sd[a-z]{1,2}|nvme[0-9]{1,2}n[0-9]{1,2})$ ]] || die "invalid disk"
+    [ -b "/dev/$disk" ] || die "no such disk"
+    smartctl=$(find_bin /usr/sbin/smartctl /usr/bin/smartctl) || die "smartctl not installed"
+    exec "$smartctl" -A -H "/dev/$disk"
+    ;;
+  docker-ps)
+    [ $# -eq 1 ] || die "usage: docker-ps"
+    docker=$(find_bin /usr/bin/docker /usr/local/bin/docker) || die "docker not installed"
+    exec "$docker" ps -a --format '{{.Names}}\t{{.State}}\t{{.Status}}\t{{.Image}}'
+    ;;
+  docker)
+    [ $# -eq 3 ] || die "usage: docker start|stop|restart <name>"
+    action=$2 name=$3
+    [[ $action =~ ^(start|stop|restart)$ ]] || die "invalid action"
+    [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]] || die "invalid container name"
+    docker=$(find_bin /usr/bin/docker /usr/local/bin/docker) || die "docker not installed"
+    exec "$docker" "$action" -- "$name"
+    ;;
+  reboot|poweroff)
+    [ $# -eq 1 ] || die "usage: $verb"
+    exec /usr/bin/systemctl "$verb"
+    ;;
+  check)
+    echo ok
+    ;;
+  *)
+    die "unknown verb"
+    ;;
+esac

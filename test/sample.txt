@@ -1,0 +1,16 @@
+host	UGREEN-NAS	DXP2800	Debian GNU/Linux 12 (bookworm)	6.18.15	714000	Intel N100	4
+cpu	12	0.23	0.29	0.22
+net	eth0	192.168.1.20/24	aa:bb:cc:00:11:22	1000	2048000	1024000	1	2
+mem	7864320	5662310	5976883	5452595
+temp	coretemp	59
+vol	/volume1	10000000000000	7600000000000	2400000000000
+raid	md1	raid1	active	sda2,sdb2	2/2	UU	
+caps	1	1	helper
+disk	sda	ST10000NM0568-2H	10000831348736	1	38	PASSED	12000	0
+disk	sdb	ST10000NM0568-2H	10000831348736	1	52	PASSED	12001	0
+ctr	immich_server	running	Up 3 days (healthy)	ghcr.io/immich-app/immich-server
+ctr	jellyfin	running	Up 8 days	jellyfin/jellyfin
+ctr	navidrome	exited	Exited (0) 2 hours ago	deluan/navidrome
+share	Media	/volume1/Media
+share	Photos	/volume1/Photos
+end
