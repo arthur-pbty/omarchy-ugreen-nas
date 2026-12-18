@@ -201,7 +201,44 @@ function webUrl(setting, host) {
   return "https://" + host + ":9443/"
 }
 
+// Every SSH call runs through this wrapper, so a stalled NAS or a runaway
+// command can never wedge the widget or grow the shell's memory:
+//  - `timeout -k 3 <deadline>` caps the whole command (connect, auth, remote
+//    work), sending SIGTERM at the deadline and SIGKILL 3 s later;
+//  - stdout and stderr each go through `head -c <cap>` before the shell ever
+//    buffers them, and whatever is past the cap is read and thrown away, so
+//    the command is not killed by SIGPIPE and its exit status is kept.
+// A cap of 0 discards that stream entirely. `stdin` is a file path or "".
+// `dir`, when set, is created first (the SSH ControlPath lives there).
+var POLL_DEADLINE_SEC = 45
+var ACTION_DEADLINE_SEC = 120
+var MAX_STDOUT = 256 * 1024
+var MAX_STDERR = 8 * 1024
+var TIMEOUT_CODES = [124, 137]
+
+var BOUNDED_SCRIPT =
+  'set -o pipefail\n' +
+  'dir=$1 deadline=$2 maxout=$3 maxerr=$4 in=$5; shift 5\n' +
+  '[ -z "$dir" ] || mkdir -p -- "$dir" || exit 1\n' +
+  '[ -n "$in" ] || in=/dev/null\n' +
+  'cap() { if [ "$1" -gt 0 ]; then head -c "$1"; fi; cat >/dev/null; }\n' +
+  '{ timeout -k 3 "$deadline" "$@" <"$in" 2>&1 >&3 3>&- | cap "$maxerr" >&2 3>&-; } 3>&1 | cap "$maxout"\n'
+
+function bounded(argv, opts) {
+  opts = opts || {}
+  return ["bash", "-c", BOUNDED_SCRIPT, "bash",
+          String(opts.dir || ""),
+          String(Math.max(1, Math.floor(Number(opts.deadline) || ACTION_DEADLINE_SEC))),
+          String(Math.max(0, Math.floor(Number(opts.maxOut) || 0))),
+          String(Math.max(0, Math.floor(Number(opts.maxErr) || 0))),
+          String(opts.stdin || "")].concat(argv)
+}
+
+function timedOut(code) { return TIMEOUT_CODES.indexOf(code) >= 0 }
+
 if (typeof module !== "undefined") module.exports = {
   parse: parse, alerts: alerts, validName: validName, normalizeMac: normalizeMac, maxTemp: maxTemp,
-  mainVolume: mainVolume, bytes: bytes, duration: duration, sshTarget: sshTarget, webUrl: webUrl
+  mainVolume: mainVolume, bytes: bytes, duration: duration, sshTarget: sshTarget, webUrl: webUrl,
+  bounded: bounded, timedOut: timedOut, POLL_DEADLINE_SEC: POLL_DEADLINE_SEC,
+  ACTION_DEADLINE_SEC: ACTION_DEADLINE_SEC, MAX_STDOUT: MAX_STDOUT, MAX_STDERR: MAX_STDERR
 }

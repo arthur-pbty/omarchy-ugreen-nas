@@ -39,7 +39,7 @@ BarWidget {
   property var snap: Nas.parse("")
   property bool everLoaded: false
   property bool online: false
-  property string errorKind: ""      // "", "auth", "unreachable", "config", "other"
+  property string errorKind: ""      // "", "auth", "unreachable", "timeout", "config", "other"
   property string errorText: ""
   property double lastUpdate: 0
   property var alertList: []
@@ -67,18 +67,19 @@ BarWidget {
   function refresh() {
     if (poll.running || previewFile !== "") return
     if (sshTarget === "") { errorKind = "config"; online = false; return }
-    var args = sshArgs().slice(1)
-    poll.command = ["sh", "-c", 'mkdir -p "$1" && f=$2 && shift 2 && exec ssh "$@" bash -s < "$f"',
-                    "sh", cacheDir, collectScript].concat(args).concat([sshTarget])
+    poll.command = Nas.bounded(sshArgs().concat([sshTarget, "bash", "-s"]), {
+      dir: cacheDir, stdin: collectScript, deadline: Nas.POLL_DEADLINE_SEC,
+      maxOut: Nas.MAX_STDOUT, maxErr: Nas.MAX_STDERR })
     poll.running = true
   }
 
   // Run a fixed command on the NAS. `remote` is built only from constants and
-  // validated names, never from free text.
+  // validated names, never from free text. Its stdout is not used.
   function remote(action, remoteCommand) {
     if (act.running || sshTarget === "") return
     busyAction = action
-    act.command = sshArgs().concat([sshTarget, remoteCommand])
+    act.command = Nas.bounded(sshArgs().concat([sshTarget, remoteCommand]), {
+      dir: cacheDir, deadline: Nas.ACTION_DEADLINE_SEC, maxOut: 0, maxErr: Nas.MAX_STDERR })
     act.running = true
   }
 
@@ -168,6 +169,7 @@ BarWidget {
     err = String(err || "").trim()
     errorText = err.split("\n").filter(function(l) { return !/^\*\*/.test(l) && l.trim() !== "" }).slice(-2).join(" ").slice(0, 200)
     if (/Permission denied|publickey|Host key verification/i.test(err)) errorKind = "auth"
+    else if (Nas.timedOut(code)) errorKind = "timeout"
     else if (code === 255) errorKind = "unreachable"
     else errorKind = "other"
     if (notify && everLoaded && !offlineNotified && errorKind === "unreachable") {
@@ -213,7 +215,9 @@ BarWidget {
       var what = root.busyAction
       root.busyAction = ""
       if (exitCode !== 0 && what !== "reboot" && what !== "poweroff")
-        root.notifyUser(strings.t("notify.actionFailed").arg(what), String(actErr.text).trim().slice(0, 200))
+        root.notifyUser(strings.t("notify.actionFailed").arg(what),
+          Nas.timedOut(exitCode) ? strings.t("notify.actionTimeout").arg(Nas.ACTION_DEADLINE_SEC)
+                                 : String(actErr.text).trim().slice(0, 200))
       else if (what === "reboot" || what === "poweroff")
         root.notifyUser(strings.t("notify." + what).arg(root.snap.host.name || root.hostOnly), "")
       refreshSoon.restart()

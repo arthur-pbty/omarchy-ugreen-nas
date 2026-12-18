@@ -10,6 +10,7 @@
   "unit.rate": "%1 %2/s",
   "error.auth": "Clé SSH refusée par %1. Lance ssh-copy-id une fois dans un terminal.",
   "error.unreachable": "Impossible de joindre %1 en SSH.",
+  "error.timeout": "Délai dépassé avec %1.",
   "error.config": "Indique l'adresse et l'utilisateur du NAS dans les réglages du widget.",
   "error.other": "Le NAS a répondu par une erreur (%1).",
   "alert.raidDegraded": "RAID %1 dégradé",
@@ -63,6 +64,7 @@
   "notify.offlineTitle": "NAS %1 injoignable",
   "notify.offlineBody": "Connexion SSH perdue.",
   "notify.actionFailed": "Échec de l'action sur le NAS : %1",
+  "notify.actionTimeout": "Pas de réponse après %1 s, la commande a été arrêtée.",
   "notify.reboot": "Le NAS %1 redémarre",
   "notify.poweroff": "Le NAS %1 s'éteint",
   "footer.updated": "Mis à jour à %1"
